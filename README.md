@@ -26,6 +26,9 @@ During a deploy the old and the new version run at the same time on the new sche
 that are backward compatible: add columns as nullable or with a default, and drop or rename in a
 later deploy, after no running version uses the old shape.
 
+When another branch with a migration is merged before yours, delete your migration, rebase, and run
+`npm run db:generate` again. An older migration is never applied, so the container refuses to start.
+
 ## What the deploy expects
 
 - `Dockerfile` in the repo root, no build arguments or secrets. The server listens on port 3000.
@@ -37,4 +40,5 @@ later deploy, after no running version uses the old shape.
 A push to `main` deploys immediately and does not wait for CI. Work through pull requests and
 merge only when CI is green.
 
-Logs are shipped to Grafana unfiltered: never log secrets or personal data.
+Logs are shipped to Grafana unfiltered: never log secrets or personal data. Drizzle's error messages
+contain the query parameters, so log `err.cause?.code`, not the error itself.
