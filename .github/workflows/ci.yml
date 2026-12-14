@@ -10,4 +10,4 @@ permissions:
 
 jobs:
   ci:
-    uses: rootsher/ops-stack/.github/workflows/app-ci.yml@main
+    uses: rootsher/ops-stack/.github/workflows/app-ci.yml@issue-9
