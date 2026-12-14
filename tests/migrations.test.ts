@@ -17,7 +17,9 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await pool?.end();
-  await admin.query(`drop database if exists ${dbName} with (force)`);
+  // Not "with (force)": it would kill the connection that is still closing and raise an unhandled
+  // error. Postgres itself waits a few seconds for closing connections.
+  await admin.query(`drop database if exists ${dbName}`);
   await admin.end();
 });
 
