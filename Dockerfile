@@ -11,10 +11,15 @@ RUN npm run build \
 
 FROM node:24.24.0-alpine
 WORKDIR /app
+# OTEL_EXPORTER_OTLP_ENDPOINT: Grafana Alloy on every ops-stack VPS (traces only). Elsewhere set OTEL_SDK_DISABLED=true
+# or another endpoint; an unreachable one only drops spans.
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
-    PORT=3000
+    PORT=3000 \
+    OTEL_EXPORTER_OTLP_ENDPOINT=http://169.254.77.1:4318 \
+    OTEL_METRICS_EXPORTER=none \
+    OTEL_LOGS_EXPORTER=none
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
