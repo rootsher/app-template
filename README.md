@@ -86,6 +86,15 @@ parameters, so log `err.cause?.code`, not the error itself.
 
 MIT, see [`LICENSE`](LICENSE).
 
+## Decisions and reasoning
+
+The template's decisions are recorded in ops-stack's [ADRs](https://github.com/rootsher/ops-stack/tree/main/docs/adr),
+mainly ADR-0009 (shared template and CI) and ADR-0014 (plain database role).
+
+## Contributing
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Author
 
 Konrad Kowalski ([@rootsher](https://github.com/rootsher)).

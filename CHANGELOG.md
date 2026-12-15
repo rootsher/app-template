@@ -9,6 +9,7 @@ the template do not receive these changes automatically.
 
 - README: stack, layout, the plain database role apps run as, and links to ops-stack.
 - MIT license, badges in the README.
+- `CONTRIBUTING.md`; README sections on decisions and contributing.
 
 ## 2026-10-06
 
