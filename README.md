@@ -75,3 +75,7 @@ green.
 
 Logs are shipped to Grafana unfiltered: never log secrets or personal data. Drizzle's error messages contain the query
 parameters, so log `err.cause?.code`, not the error itself.
+
+## License
+
+[MIT](LICENSE), Konrad Kowalski ([@rootsher](https://github.com/rootsher)).
