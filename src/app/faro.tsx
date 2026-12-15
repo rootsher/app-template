@@ -15,7 +15,8 @@ export function Faro() {
       const config = (await res.json()) as ClientConfig;
       if (!config.faroUrl) return;
       const { faro, getWebInstrumentations, initializeFaro } = await import("@grafana/faro-web-sdk");
-      if (cancelled || faro.api) return;
+      // faro.api exists before initialization too (a no-op one); config only after it.
+      if (cancelled || faro.config) return;
       initializeFaro({
         url: config.faroUrl,
         app: { name: config.appName, environment: "production" },
