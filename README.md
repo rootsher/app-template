@@ -79,6 +79,18 @@ The full contract is in ops-stack's
 A push to `main` deploys immediately and does not wait for CI. Work through pull requests and merge only when CI is
 green.
 
+## Telemetry
+
+On an ops-stack VPS the app is observed without any setup:
+
+- **Traces.** `src/instrumentation-node.ts` starts OpenTelemetry: Next.js request and render spans plus one span per
+  database query (text with `$1` placeholders, never values). The image sends them to Grafana Alloy on the VPS
+  (`OTEL_EXPORTER_OTLP_ENDPOINT` in the `Dockerfile`), which forwards them to Grafana Cloud. `next dev` and the
+  tests send nothing; `OTEL_SDK_DISABLED=true` turns it off in a container.
+- **Browser.** With `FARO_URL` set on the running container (Coolify, runtime variable), `src/app/faro.tsx` loads
+  Grafana Faro: JavaScript errors, Web Vitals and page views. Without it nothing is loaded.
+- **HTTP traffic, logs and the database** are collected by the VPS itself, not by the app.
+
 Logs are shipped to Grafana unfiltered: never log secrets or personal data. Drizzle's error messages contain the query
 parameters, so log `err.cause?.code`, not the error itself.
 
