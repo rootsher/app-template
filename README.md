@@ -1,5 +1,11 @@
 # app-template
 
+[![CI](https://github.com/rootsher/app-template/actions/workflows/ci.yml/badge.svg)](https://github.com/rootsher/app-template/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black.svg)](https://nextjs.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-336791.svg)](https://www.postgresql.org)
+[![Runs on ops-stack](https://img.shields.io/badge/runs%20on-ops--stack-2ea44f.svg)](https://github.com/rootsher/ops-stack)
+
 A minimal starting point for a web app that runs under [ops-stack](https://github.com/rootsher/ops-stack): Next.js
 (App Router) with React on Node 24, PostgreSQL 18 with Drizzle migrations, a production Dockerfile, health and
 readiness endpoints, and CI through ops-stack's shared workflow. No auth, no UI library.
@@ -78,4 +84,8 @@ parameters, so log `err.cause?.code`, not the error itself.
 
 ## License
 
-[MIT](LICENSE), Konrad Kowalski ([@rootsher](https://github.com/rootsher)).
+MIT, see [`LICENSE`](LICENSE).
+
+## Author
+
+Konrad Kowalski ([@rootsher](https://github.com/rootsher)).
