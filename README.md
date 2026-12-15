@@ -1,44 +1,77 @@
 # app-template
 
-Minimal template for personal apps: Next.js (App Router) + React + Node 24 + Postgres, with Drizzle migrations.
-No auth, no UI library. Use "Use this template" on GitHub, or the `new-app` command in ops-stack.
+A minimal starting point for a web app that runs under [ops-stack](https://github.com/rootsher/ops-stack): Next.js
+(App Router) with React on Node 24, PostgreSQL 18 with Drizzle migrations, a production Dockerfile, health and
+readiness endpoints, and CI through ops-stack's shared workflow. No auth, no UI library.
 
-## Local start
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router, standalone output), React 19 |
+| Runtime | Node 24, non-root container on port 3000 |
+| Database | PostgreSQL 18, Drizzle ORM, SQL migrations applied at container start |
+| Tests | Vitest against a real Postgres (each run creates and drops its own database) |
+| CI | [`app-ci.yml`](https://github.com/rootsher/ops-stack/blob/main/.github/workflows/app-ci.yml) from ops-stack: lint, typecheck, tests, image checks |
+
+## Getting started
+
+Create a repository from this template with "Use this template" on GitHub, or let ops-stack's `new-app.yml` do it
+together with the server, DNS, database and the first deploy.
 
 ```sh
 cp .env.example .env
 docker compose up -d      # Postgres 18 on 127.0.0.1:5432
 npm ci
 npm run db:migrate
-npm run dev
+npm run dev               # http://localhost:3000
 ```
 
-Checks: `npm run lint`, `npm run typecheck`, `npm test`. Tests use a real Postgres from `DATABASE_URL`
-(from `.env` or the environment) and fail when it is unset. They create and drop their own throwaway database.
+Checks: `npm run lint`, `npm run typecheck`, `npm test`. Tests use a real Postgres from `DATABASE_URL` (from `.env`
+or the environment) and fail when it is unset. They create and drop their own throwaway database.
+
+## Layout
+
+```text
+.
+├── src/
+│   ├── app/              pages and API routes (api/health, api/ready)
+│   ├── db/               pool, schema, migrator
+│   └── instrumentation.ts
+├── drizzle/              generated SQL migrations, committed
+├── tests/                API and migration tests
+├── Dockerfile            build, then a small runtime image that migrates and starts the server
+├── compose.yaml          local Postgres for development only
+└── .github/workflows/    CI, calling ops-stack's shared workflow
+```
 
 ## Database and migrations
 
-Schema: `src/db/schema.ts`. Change it, then `npm run db:generate` and commit the SQL in `drizzle/`.
-The container applies pending migrations at every start, before the server; a failed migration stops the start,
-so the previous version keeps running.
+Schema: `src/db/schema.ts`. Change it, then `npm run db:generate` and commit the SQL in `drizzle/`. The container
+applies pending migrations at every start, before the server; a failed migration stops the start, so the previous
+version keeps running.
 
-During a deploy the old and the new version run at the same time on the new schema. Write migrations
-that are backward compatible: add columns as nullable or with a default, and drop or rename in a
-later deploy, after no running version uses the old shape.
+In production the app connects as a plain database role, not a superuser. Migrations must work with it: no
+untrusted extensions, no server-side file access.
+
+During a deploy the old and the new version run at the same time on the new schema. Write migrations that are
+backward compatible: add columns as nullable or with a default, and drop or rename in a later deploy, after no
+running version uses the old shape.
 
 When another branch with a migration is merged before yours, delete your migration, rebase, and run
 `npm run db:generate` again. An older migration is never applied, so the container refuses to start.
 
 ## What the deploy expects
 
-- `Dockerfile` in the repo root, no build arguments or secrets. The server listens on port 3000.
+- `Dockerfile` in the repository root, no build arguments or secrets. The server listens on port 3000.
 - `DATABASE_URL` is the only required variable; without it the container exits at start.
 - `GET /api/health` returns 200 while the process is up (no database access): use it for the platform health check.
 - `GET /api/ready` returns 200 when the database answers, otherwise 503; it never returns details.
 - Logs go to stdout/stderr.
 
-A push to `main` deploys immediately and does not wait for CI. Work through pull requests and
-merge only when CI is green.
+The full contract is in ops-stack's
+[APP_CONTRACT.md](https://github.com/rootsher/ops-stack/blob/main/APP_CONTRACT.md).
 
-Logs are shipped to Grafana unfiltered: never log secrets or personal data. Drizzle's error messages
-contain the query parameters, so log `err.cause?.code`, not the error itself.
+A push to `main` deploys immediately and does not wait for CI. Work through pull requests and merge only when CI is
+green.
+
+Logs are shipped to Grafana unfiltered: never log secrets or personal data. Drizzle's error messages contain the query
+parameters, so log `err.cause?.code`, not the error itself.
