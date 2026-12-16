@@ -29,15 +29,27 @@ export function createBoss(mode: BossMode, overrides: ConstructorOptions = {}): 
 }
 
 // A started producer for the Next.js server. Created on first use, so `next build` needs no database. A failed start
-// is not cached: the next call tries again (for example while the worker has not installed the schema yet).
+// is not cached: the next call tries again (for example while the worker has not installed the schema yet). The failed
+// instance is stopped first, because start() may have opened its pool before it failed.
 let producer: Promise<PgBoss> | undefined;
 
 export function getProducer(): Promise<PgBoss> {
-  producer ??= createBoss("producer")
-    .start()
-    .catch((err: unknown) => {
+  if (!producer) {
+    const boss = createBoss("producer");
+    producer = boss.start().catch(async (err: unknown) => {
       producer = undefined;
+      await boss.stop({ graceful: false, timeout: 1000 }).catch(() => {});
       throw err;
     });
+  }
   return producer;
+}
+
+// Stops the producer, if one was started (tests; the server process just exits).
+export async function stopProducer(): Promise<void> {
+  const started = producer;
+  producer = undefined;
+  if (!started) return;
+  const boss = await started.catch(() => undefined);
+  await boss?.stop({ graceful: false, timeout: 1000 });
 }

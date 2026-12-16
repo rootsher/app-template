@@ -2,7 +2,7 @@ import { PgBoss } from "pg-boss";
 import { Pool } from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { getPool } from "@/db/client";
-import { createBoss } from "@/jobs/boss";
+import { createBoss, stopProducer } from "@/jobs/boss";
 import { sendExampleJob } from "@/jobs/send";
 import { startJobs } from "@/jobs/start";
 import { createTestDb, waitFor, type TestDb } from "./helpers/test-db";
@@ -23,6 +23,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   for (const boss of started) await boss.stop({ graceful: false, timeout: 2000 });
+  // Its idle connections would keep the test database from being dropped.
+  await stopProducer();
   await getPool().end();
   await testDb.drop();
 });

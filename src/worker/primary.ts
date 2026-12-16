@@ -23,10 +23,13 @@ export function runPrimary(settings: WorkerSettings): void {
   let timer: NodeJS.Timeout | undefined;
   let observer: PgBoss | undefined;
 
-  const running = () => Object.values(cluster.workers ?? {}).filter((w): w is Worker => !!w && !expected.has(w));
+  // Node.js removes a worker from cluster.workers only once its process has exited and its IPC channel has closed, in
+  // either order, so a worker can still be listed when its "exit" event arrives. isDead() is true from that event on.
+  const alive = () => Object.values(cluster.workers ?? {}).filter((w): w is Worker => !!w && !w.isDead());
+  const running = () => alive().filter((w) => !expected.has(w));
 
   function finishIfDone(): void {
-    if (shuttingDown && Object.keys(cluster.workers ?? {}).length === 0) process.exit(exitCode);
+    if (shuttingDown && alive().length === 0) process.exit(exitCode);
   }
 
   function shutdown(code: number): void {
@@ -66,12 +69,21 @@ export function runPrimary(settings: WorkerSettings): void {
   process.on("SIGINT", () => shutdown(0));
 
   if (settings.max > settings.min) {
+    // One round at a time: a slow database must not let rounds overlap (two observers, two forks for one reading).
+    let scaling = false;
     timer = setInterval(() => {
-      void scaleOnce().catch((err: unknown) => log("error", "autoscaler failed", { code: errorCode(err) }));
+      if (scaling) return;
+      scaling = true;
+      void scaleOnce()
+        .catch((err: unknown) => log("error", "autoscaler failed", { code: errorCode(err) }))
+        .finally(() => {
+          scaling = false;
+        });
     }, SCALE_INTERVAL_MS);
   }
 
-  async function getObserver(): Promise<PgBoss> {
+  // Undefined once the process is stopping.
+  async function getObserver(): Promise<PgBoss | undefined> {
     if (observer) return observer;
     const boss = createBoss("observer");
     try {
@@ -80,13 +92,20 @@ export function runPrimary(settings: WorkerSettings): void {
       await boss.stop({ graceful: false, timeout: 1000 }).catch(() => {});
       throw err;
     }
+    if (shuttingDown) {
+      // Started while the process was stopping: shutdown() could not stop it.
+      void boss.stop({ graceful: false, timeout: 1000 }).catch(() => {});
+      return undefined;
+    }
     observer = boss;
     return boss;
   }
 
   async function scaleOnce(): Promise<void> {
     if (shuttingDown) return;
-    const queued = await countReadyJobs(await getObserver());
+    const boss = await getObserver();
+    if (!boss) return;
+    const queued = await countReadyJobs(boss);
     const current = running();
     const decision = decideScale(current.length, queued, settings);
     if (shuttingDown) return;
