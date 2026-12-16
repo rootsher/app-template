@@ -51,8 +51,9 @@ test("startJobs registers the cron schedule of a queue with missed: once", async
 });
 
 test("a cron schedule yields one job per occurrence with two instances", async () => {
-  const a = await startBoss("worker");
-  const b = await startBoss("worker");
+  // pg-boss checks schedules every 30 s by default; once a second here so a short test sees several occurrences.
+  const a = await startBoss("worker", { cronMonitorIntervalSeconds: 1 });
+  const b = await startBoss("worker", { cronMonitorIntervalSeconds: 1 });
   await a.createQueue("cron-test");
   // Both instances register it; nothing works the queue, so every job stays and can be counted.
   const options = { tz: "UTC", missed: "once", precision: "second" } as const;
