@@ -38,7 +38,7 @@ npm run dev:realtime      # WebSockets on http://localhost:3001, in a third term
 
 `compose.dev.yaml` is only the database. The production file is `docker-compose.yml` (next section); it is not named
 `compose.yaml` so that a plain `docker compose up` cannot pick it up by accident. `next dev` has no gateway, so
-the example button on the home page needs the full stack (CI starts it): in development the page shows "not connected".
+realtime needs the full stack (CI starts it).
 
 Checks: `npm run lint`, `npm run typecheck`, `npm test`. `npm test` uses a real Postgres from `DATABASE_URL` (from
 `.env` or the environment) and fails when it is unset; the tests create and drop their own throwaway database.
@@ -75,7 +75,7 @@ service, and the database backup covers them. The queues are listed in `src/jobs
 - A cron occurrence creates one job however many worker processes run. `missed: 'once'` makes up one occurrence that
   came due while no worker ran, for example during a deploy. Never use Coolify's Scheduled Tasks for this: they live in
   the platform, not in the app.
-- The Next.js server only sends jobs (`src/jobs/send.ts`, `POST /api/jobs/example`). It does not run workers or
+- The Next.js server only sends jobs (`src/jobs/send.ts`; the template has no page or route that does). It does not run workers or
   schedules and needs no database at build time. A failed job is retried up to its `retryLimit`.
 - Handlers must be safe to run twice: a job is retried after a crash or after it exceeds `expireInSeconds`.
 
@@ -101,17 +101,16 @@ app), so scale in small steps.
 `socket_io_attachments` for large payloads; the service creates it at start). There is no authentication: it is a
 generic channel, so never send anything a visitor should not see. Each connection is in a room named after its own
 socket id, and a job addresses the browser that asked for it by that id. `src/realtime/emitter.ts` publishes the message the adapter expects (NOTIFY on `socket.io#/`) itself: the
-`@socket.io/postgres-emitter` package omits the namespace, so the adapter would ignore its events. The example on
-the home page connects, posts its socket id to `/api/jobs/example` and shows the `job:done` event the worker sends.
+`@socket.io/postgres-emitter` package omits the namespace, so the adapter would ignore its events.
+The template has no browser client: an app adds its own with `socket.io-client` (`transports: ["websocket"]`).
 
 - The server accepts a handshake only when its `Origin` header names the host it was sent to; a missing or foreign
-  `Origin` is refused. The `POST /api/jobs/example` route applies the same check to every state-changing request.
-- The browser client uses `transports: ["websocket"]`: no HTTP long-polling, so every realtime request is a single
-  `101` upgrade. The latency panels in Grafana exclude status 101, and long-polling requests would distort them.
+  `Origin` is refused.
+- A browser client should use `transports: ["websocket"]` (the server accepts nothing else): no HTTP long-polling, so
+  every realtime request is a single `101` upgrade. The latency panels in Grafana exclude status 101, and long-polling requests would distort them.
 - socket.io reconnects on its own. Events sent while a browser is disconnected are lost.
-- A socket id is an address, not an authorization: whoever knows it can send that socket an event. The example route
-  accepts only a socket.io id (20 characters), never a room name. It is public, so it answers `429` once 50 jobs are
-  waiting; an app that queues work from a public endpoint needs such a limit, or a login.
+- A socket id is an address, not an authorization: whoever knows it can send that socket an event. Never take a room
+  name from a client. An app that queues work from a public endpoint needs a limit, or a login.
 - `LISTEN` and `NOTIFY` need no privileges in PostgreSQL: any role that can connect to the app database (including
   the platform's read-only monitoring role) can read and send realtime messages. Never send secrets through realtime.
 
@@ -120,7 +119,7 @@ the home page connects, posts its socket id to `/api/jobs/example` and shows the
 ```text
 .
 ├── src/
-│   ├── app/              pages and API routes (api/health, api/ready, api/jobs/example)
+│   ├── app/              pages and API routes (api/health, api/ready)
 │   ├── db/               pool, schema, migrator
 │   ├── jobs/             queue list (index.ts), example handlers, pg-boss setup, job log line
 │   ├── worker/           main process: cluster, autoscaler, settings
