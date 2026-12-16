@@ -1,4 +1,4 @@
-# Local development database only. The app itself runs with `npm run dev`.
+# Local development database only (docker compose -f compose.dev.yaml up -d). The app runs with `npm run dev`.
 services:
   db:
     image: postgres:18.7-trixie

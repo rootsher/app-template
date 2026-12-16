@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@opentelemetry/sdk-node",
     "@opentelemetry/exporter-trace-otlp-http",
     "@opentelemetry/instrumentation-pg",
+    "pg-boss",
   ],
 };
 

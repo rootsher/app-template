@@ -1,0 +1,21 @@
+# Gateway: the one service the platform routes to (port 3000). WebSockets go to realtime, the rest to next.
+{
+	admin off
+	auto_https off
+	persist_config off
+	log {
+		level ERROR
+	}
+	servers {
+		# Traefik in front is trusted, so X-Forwarded-For keeps the chain it built: the Cloudflare edge, not the visitor.
+		# The visitor's address is the CF-Connecting-IP header, and it can be trusted only with Authenticated Origin
+		# Pulls (not set up). Never use either for authorization.
+		trusted_proxies static private_ranges
+	}
+}
+
+:3000 {
+	# No access log: the proxy in front keeps one.
+	reverse_proxy /socket.io/* realtime:3001
+	reverse_proxy next:3000
+}

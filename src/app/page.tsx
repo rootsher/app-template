@@ -1,6 +1,7 @@
 import { count } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { notes } from "@/db/schema";
+import { JobsDemo } from "./jobs-demo";
 
 // Reads the database on every request, so it must not run at build time.
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function Home() {
           ? "The database is currently unavailable."
           : `Notes in the database: ${total}`}
       </p>
+      <JobsDemo />
     </main>
   );
 }
