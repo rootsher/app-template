@@ -3,7 +3,10 @@
 export function isSameOrigin(origin: string | null | undefined, host: string | null | undefined): boolean {
   if (!origin || !host) return false;
   try {
-    return new URL(origin).host === host;
+    const url = new URL(origin);
+    // https only outside local development (next dev on http://localhost).
+    if (url.protocol !== "https:" && process.env.NODE_ENV === "production") return false;
+    return url.host === host;
   } catch {
     return false;
   }

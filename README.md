@@ -109,6 +109,11 @@ the home page connects, posts its socket id to `/api/jobs/example` and shows the
 - The browser client uses `transports: ["websocket"]`: no HTTP long-polling, so every realtime request is a single
   `101` upgrade. The latency panels in Grafana exclude status 101, and long-polling requests would distort them.
 - socket.io reconnects on its own. Events sent while a browser is disconnected are lost.
+- A socket id is an address, not an authorization: whoever knows it can send that socket an event. The example route
+  accepts only a socket.io id (20 characters), never a room name. It is public, so it answers `429` once 50 jobs are
+  waiting; an app that queues work from a public endpoint needs such a limit, or a login.
+- `LISTEN` and `NOTIFY` need no privileges in PostgreSQL: any role that can connect to the app database (including
+  the platform's read-only monitoring role) can read and send realtime messages. Never send secrets through realtime.
 
 ## Layout
 

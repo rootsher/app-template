@@ -7,7 +7,9 @@
 		level ERROR
 	}
 	servers {
-		# Traefik in front is the trusted proxy: next then sees the client address it forwarded.
+		# Traefik in front is trusted, so X-Forwarded-For keeps the chain it built: the Cloudflare edge, not the visitor.
+		# The visitor's address is the CF-Connecting-IP header, and it can be trusted only with Authenticated Origin
+		# Pulls (not set up). Never use either for authorization.
 		trusted_proxies static private_ranges
 	}
 }

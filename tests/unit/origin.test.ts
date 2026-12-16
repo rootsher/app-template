@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { POST } from "@/app/api/jobs/example/route";
 import { isSameOrigin } from "@/lib/origin";
 
@@ -17,6 +17,16 @@ describe("isSameOrigin", () => {
     expect(isSameOrigin("not a url", "demo-app.example.com")).toBe(false);
     expect(isSameOrigin("https://demo-app.example.com", undefined)).toBe(false);
   });
+});
+
+test("in production only https origins pass", () => {
+  vi.stubEnv("NODE_ENV", "production");
+  try {
+    expect(isSameOrigin("http://demo-app.example.com", "demo-app.example.com")).toBe(false);
+    expect(isSameOrigin("https://demo-app.example.com", "demo-app.example.com")).toBe(true);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 describe("POST /api/jobs/example validation", () => {
@@ -39,5 +49,8 @@ describe("POST /api/jobs/example validation", () => {
     expect((await post("{}")).status).toBe(400);
     expect((await post('{"socketId":5}')).status).toBe(400);
     expect((await post(`{"socketId":"${"a".repeat(65)}"}`)).status).toBe(400);
+    // Only a socket.io id is accepted: never a room name such as "admins".
+    expect((await post('{"socketId":"admins"}')).status).toBe(400);
+    expect((await post(`{"socketId":"${"a".repeat(19)}!"}`)).status).toBe(400);
   });
 });
