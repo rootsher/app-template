@@ -9,7 +9,6 @@ const nextConfig: NextConfig = {
     "@opentelemetry/exporter-trace-otlp-http",
     "@opentelemetry/instrumentation-pg",
     "pg-boss",
-    "@socket.io/postgres-emitter",
   ],
 };
 

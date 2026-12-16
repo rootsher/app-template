@@ -15,7 +15,7 @@ function work(): string {
 export async function exampleHandler(data: ExampleJobData): Promise<void> {
   work();
   // Tell the browser that asked for the job. Missing id (e.g. the cron job): nobody to tell.
-  if (typeof data.socketId === "string") emitToSocket(data.socketId, "job:done", { queue: "example" });
+  if (typeof data.socketId === "string") await emitToSocket(data.socketId, "job:done", { queue: "example" });
 }
 
 export async function exampleCronHandler(): Promise<void> {

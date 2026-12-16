@@ -8,7 +8,7 @@ const STOP_TIMEOUT_MS = 20_000;
 
 // One worker process: runs the jobs of every queue. Returns when the process has stopped.
 export async function runWorkerProcess(): Promise<void> {
-  // A failed realtime event must never take the process down (the emitter reports errors asynchronously).
+  // A stray rejected promise must not take a worker down in the middle of other jobs.
   process.on("unhandledRejection", (reason) => {
     console.error(JSON.stringify({ level: "error", msg: "unhandled rejection", code: errorCode(reason) }));
   });

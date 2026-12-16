@@ -100,7 +100,8 @@ app), so scale in small steps.
 `src/realtime/` runs socket.io at `/socket.io` with the Postgres adapter (LISTEN/NOTIFY, plus the table
 `socket_io_attachments` for large payloads; the service creates it at start). There is no authentication: it is a
 generic channel, so never send anything a visitor should not see. Each connection is in a room named after its own
-socket id, and a job addresses the browser that asked for it by that id (`src/realtime/emitter.ts`). The example on
+socket id, and a job addresses the browser that asked for it by that id. `src/realtime/emitter.ts` publishes the message the adapter expects (NOTIFY on `socket.io#/`) itself: the
+`@socket.io/postgres-emitter` package omits the namespace, so the adapter would ignore its events. The example on
 the home page connects, posts its socket id to `/api/jobs/example` and shows the `job:done` event the worker sends.
 
 - The server accepts a handshake only when its `Origin` header names the host it was sent to; a missing or foreign
