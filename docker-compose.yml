@@ -1,0 +1,77 @@
+# The app's services, read by the platform (Coolify) at every deploy. Only `web` is known outside: the platform routes
+# the app's domain to web:3000. No ports, domains, env_file, container_name or replicas here: the platform adds the
+# network, the domain and the app's variables (DATABASE_URL and the rest reach every service).
+services:
+  # Gateway: /socket.io to realtime, everything else to next. Healthy only when next answers.
+  web:
+    build:
+      context: .
+      target: gateway
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      XDG_CONFIG_HOME: /tmp
+      XDG_DATA_HOME: /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    depends_on:
+      next:
+        condition: service_healthy
+      realtime:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # The Next.js server. Applies the database migrations before it starts.
+  next:
+    build:
+      context: .
+      target: runtime
+    environment:
+      APP_ROLE: next
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+
+  # Jobs and cron schedules (pg-boss). WORKER_MIN, WORKER_MAX and WORKER_SCALE_UP_QUEUED set the number of processes.
+  worker:
+    build:
+      context: .
+      target: runtime
+    command: ["node", "worker.cjs"]
+    environment:
+      APP_ROLE: worker
+    stop_grace_period: 30s
+    depends_on:
+      next:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # WebSockets (socket.io, state in the database). One process.
+  realtime:
+    build:
+      context: .
+      target: runtime
+    command: ["node", "realtime.cjs"]
+    environment:
+      APP_ROLE: realtime
+      PORT: "3001"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      next:
+        condition: service_healthy
+    restart: unless-stopped

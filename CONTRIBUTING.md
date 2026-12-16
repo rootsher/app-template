@@ -21,7 +21,7 @@ the Dockerfile and the CI caller. No auth, no UI library, nothing an app could a
 
 ```bash
 $ cp .env.example .env
-$ docker compose up -d      # Postgres 18 on 127.0.0.1:5432
+$ docker compose -f compose.dev.yaml up -d      # Postgres 18 on 127.0.0.1:5432
 $ npm ci
 $ npm run db:migrate
 ```
